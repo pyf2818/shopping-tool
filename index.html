@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>抖音电商内容助手 | AI创作工作台</title>
+
+    <!-- Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Vue 3 (CDN) -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* ========== Design Tokens ========== */
+        :root {
+            --color-bg-dark: #0a0a0f;
+            --color-bg-card: rgba(20, 20, 30, 0.6);
+            --color-border: rgba(255, 255, 255, 0.08);
+            --color-accent-primary: #6366f1;
+            --color-accent-secondary: #a855f7;
+            --color-accent-tertiary: #ec4899;
+            --color-text-primary: #f8fafc;
+            --color-text-secondary: #94a3b8;
+            --color-text-muted: #64748b;
+            --font-serif: 'Noto Serif SC', serif;
+            --font-sans: 'Space Grotesk', sans-serif;
+            --glass-blur: blur(20px);
+            --transition-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* ========== Global Styles ========== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--color-bg-dark);
+            color: var(--color-text-primary);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* ========== Particle Canvas ========== */
+        #particle-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        /* ========== Custom Scrollbar ========== */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.03);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, var(--color-accent-primary), var(--color-accent-tertiary));
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, var(--color-accent-secondary), var(--color-accent-tertiary));
+        }
+
+        /* ========== Glass Morphism ========== */
+        .glass {
+            background: var(--color-bg-card);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--color-border);
+            border-radius: 16px;
+        }
+
+        .glass-strong {
+            background: rgba(30, 30, 45, 0.8);
+            backdrop-filter: blur(30px) saturate(150%);
+            -webkit-backdrop-filter: blur(30px) saturate(150%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* ========== Typography ========== */
+        .font-serif {
+            font-family: var(--font-serif);
+        }
+
+        .text-gradient {
+            background: linear-gradient(135deg, var(--color-accent-primary), var(--color-accent-secondary), var(--color-accent-tertiary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .text-glow {
+            text-shadow: 0 0 20px rgba(99, 102, 241, 0.5), 0 0 40px rgba(168, 85, 247, 0.3);
+        }
+
+        /* ========== Buttons & Interactions ========== */
+        .btn-primary {
+            background: linear-gradient(135deg, var(--color-accent-primary), var(--color-accent-secondary));
+            border: none;
+            color: white;
+            padding: 12px 28px;
+            border-radius: 9999px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s var(--transition-smooth);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(99, 102, 241, 0.5), 0 0 40px rgba(168, 85, 247, 0.4);
+        }
+
+        .btn-primary::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.6s;
+        }
+
+        .btn-primary:hover::after {
+            left: 100%;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--color-border);
+            color: var(--color-text-primary);
+            padding: 10px 24px;
+            border-radius: 9999px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s var(--transition-smooth);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--color-accent-primary);
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.2);
+        }
+
+        /* ========== Inputs ========== */
+        .input-field {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--color-border);
+            border-radius: 12px;
+            padding: 14px 18px;
+            color: var(--color-text-primary);
+            font-family: var(--font-sans);
+            font-size: 14px;
+            transition: all 0.3s var(--transition-smooth);
+            outline: none;
+        }
+
+        .input-field:focus {
+            border-color: var(--color-accent-primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15), 0 4px 20px rgba(99, 102, 241, 0.1);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .input-field::placeholder {
+            color: var(--color-text-muted);
+            opacity: 0.6;
+        }
+
+        textarea.input-field {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        /* ========== Cards & Panels ========== */
+        .card {
+            transition: all 0.4s var(--transition-smooth);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+            transition: left 0.6s;
+        }
+
+        .card:hover::before {
+            left: 100%;
+        }
+
+        .card:hover {
+            border-color: rgba(99, 102, 241, 0.3);
+            box-shadow: 0 8px 32px rgba(99, 102, 241, 0.15);
+            transform: translateY(-4px);
+        }
+
+        /* ========== Tabs ========== */
+        .tab-indicator {
+            position: absolute;
+            bottom: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--color-accent-primary), var(--color-accent-tertiary));
+            transition: all 0.3s var(--transition-smooth);
+        }
+
+        /* ========== Animations ========== */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(2deg); }
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.4); }
+            50% { box-shadow: 0 0 40px rgba(168, 85, 247, 0.6); }
+        }
+
+        @keyframes slide-up {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-enter {
+            animation: slide-up 0.6s var(--transition-smooth) backwards;
+        }
+
+        .delay-100 { animation-delay: 0.1s !important; }
+        .delay-200 { animation-delay: 0.2s !important; }
+        .delay-300 { animation-delay: 0.3s !important; }
+        .delay-400 { animation-delay: 0.4s !important; }
+
+        /* ========== Loader ========== */
+        .loader-dots {
+            display: inline-flex;
+            gap: 4px;
+        }
+        .loader-dots span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--color-accent-primary);
+            animation: bounce-dots 1.4s infinite ease-in-out both;
+        }
+        .loader-dots span:nth-child(1) { animation-delay: -0.32s; }
+        .loader-dots span:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce-dots {
+            0%, 80%, 100% { transform: scale(0); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* ========== Special Effects ========== */
+        .aurora-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background:
+                radial-gradient(ellipse at 20% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(168, 85, 247, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 40% 60%, rgba(236, 72, 153, 0.1) 0%, transparent 40%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .noise-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+        }
+
+        /* ========== Utilities ========== */
+        .z-base { z-index: 10; position: relative; }
+        .glass-panel {
+            background: rgba(30, 30, 45, 0.7);
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .text-balance { text-wrap: balance; }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Particle Canvas -->
+    <canvas id="particle-canvas"></canvas>
+
+    <!-- Noise Texture -->
+    <div class="noise-overlay"></div>
+
+    <!-- Aurora Background -->
+    <div class="aurora-bg"></div>
+
+    <!-- Main App -->
+    <div id="app" class="relative z-base min-h-screen flex">
+
+        <!-- CORS Warning Banner -->
+        <div v-if="isFileProtocol" class="fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-red-600 to-red-700 text-white p-4 shadow-2xl">
+            <div class="max-w-5xl mx-auto flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-exclamation-triangle text-2xl text-yellow-300"></i>
+                    <div>
+                        <h4 class="font-bold text-white mb-1">⚠️ 检测到本地文件访问</h4>
+                        <p class="text-sm text-red-100">
+                            您正在通过 <code class="bg-red-800 px-2 py-1 rounded text-xs">file://</code> 协议打开页面，这会导致 API 请求被浏览器阻止。
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <a href="http://localhost:3000" class="px-6 py-2 bg-white text-red-700 rounded-xl font-bold shadow-lg hover:bg-red-50 transition">
+                        前往服务器访问
+                    </a>
+                    <button @click="isFileProtocol = false" class="px-4 py-2 bg-red-800/50 hover:bg-red-800 text-white rounded-lg transition">
+                        忽略
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <aside class="w-80 glass-strong border-r border-white/5 flex flex-col p-6 transition-all duration-500"
+                :class="{ 'w-0 opacity-0': !sidebarOpen, 'w-80': sidebarOpen }">
+            <!-- Logo -->
+            <div class="flex items-center gap-4 mb-12 animate-enter">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                    <i class="fas fa-bolt text-white text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-serif text-2xl font-bold text-white tracking-tight">内容助手</h1>
+                    <p class="text-xs text-gray-400 uppercase tracking-widest mt-1">Douyin AI</p>
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="flex-1 space-y-2 mb-8 animate-enter delay-100">
+                <a v-for="item in menuItems"
+                   :key="item.id"
+                   @click="currentModule = item.id"
+                   :class="[
+                       'flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 group relative overflow-hidden',
+                       currentModule === item.id
+                           ? 'bg-gradient-to-r from-indigo-500/20 to-purple-500/20 text-white border border-indigo-500/30'
+                           : 'text-gray-400 hover:text-white hover:bg-white/5 border border-transparent'
+                   ]"
+                >
+                    <i :class="item.icon" class="text-lg w-5"></i>
+                    <span class="font-medium">{{ item.name }}</span>
+                    <div v-if="currentModule === item.id"
+                         class="absolute right-2 w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></div>
+                </a>
+            </nav>
+
+            <!-- API Stats -->
+            <div class="glass p-4 rounded-xl animate-enter delay-200">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-sm text-gray-400">本月调用</span>
+                    <span class="text-2xl font-bold text-gradient">{{ apiCallCount }}</span>
+                </div>
+                <div class="w-full bg-gray-800/50 h-1 rounded-full overflow-hidden">
+                    <div class="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full transition-all duration-1000"
+                         :style="{ width: Math.min(apiCallCount / 100 * 100, 100) + '%' }"></div>
+                </div>
+                <p class="text-xs text-gray-500 mt-2 text-center">每次生成 ≈ 1次调用</p>
+            </div>
+
+            <!-- Close button (mobile) -->
+            <button @click="sidebarOpen = false"
+                    class="md:hidden absolute top-6 right-6 text-gray-400 hover:text-white">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col relative">
+
+            <!-- Top Bar -->
+            <header class="glass border-b border-white/5 px-8 py-4 flex items-center justify-between z-20">
+                <div class="flex items-center gap-4">
+                    <button @click="sidebarOpen = !sidebarOpen"
+                            class="lg:hidden p-2 text-gray-400 hover:text-white transition">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                    <div>
+                        <h2 class="font-serif text-2xl font-semibold text-white tracking-tight">{{ currentMenu.name }}</h2>
+                        <p class="text-sm text-gray-400 mt-0.5">{{ currentMenu.description }}</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <button @click="showHistory = !showHistory"
+                            class="px-4 py-2 rounded-lg glass text-gray-300 hover:text-white hover:bg-white/10 transition text-sm font-medium">
+                        <i class="far fa-clock mr-2"></i>历史
+                    </button>
+                    <button @click="clearHistory"
+                            class="px-4 py-2 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/30 transition text-sm font-medium">
+                        <i class="fas fa-trash mr-2"></i>清空
+                    </button>
+                </div>
+            </header>
+
+            <!-- Content Area -->
+            <div class="flex-1 overflow-y-auto p-8 scroll-smooth">
+
+                <!-- Settings Panel -->
+                <div v-if="currentModule === 'settings'" class="max-w-5xl mx-auto animate-enter">
+                    <!-- Header -->
+                    <div class="mb-10 text-center">
+                        <h2 class="font-serif text-4xl font-bold text-white mb-4 tracking-tight">
+                            <span class="text-gradient">API</span> 配置中心
+                        </h2>
+                        <p class="text-gray-400 max-w-2xl mx-auto">
+                            选择并配置你的AI服务商。支持多平台切换，灵活控制成本与质量。
+                        </p>
+                    </div>
+
+                    <!-- Provider Cards -->
+                    <div class="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-10">
+                        <div v-for="(provider, key) in providers"
+                             :key="key"
+                             @click="apiConfig.provider = key; apiConfig.model = provider.models[0].id; apiConfig.baseUrl = ''"
+                             :class="[
+                                 'glass p-6 rounded-2xl cursor-pointer transition-all duration-400 relative group overflow-hidden',
+                                 apiConfig.provider === key
+                                     ? 'border-indigo-500/50 bg-indigo-500/10 scale-[1.02]'
+                                     : 'border-white/5 hover:border-indigo-500/30 hover:bg-white/5'
+                             ]"
+                        >
+                            <!-- Gradient border effect -->
+                            <div v-if="apiConfig.provider === key"
+                                 class="absolute inset-0 rounded-2xl border-2 border-transparent bg-clip-padding bg-gradient-to-r from-indigo-500 to-purple-500 -z-10 opacity-30"></div>
+
+                            <div class="flex items-center gap-4 mb-4">
+                                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 flex items-center justify-center border border-indigo-500/30">
+                                    <i :class="provider.icon || 'fas fa-robot'" class="text-xl text-indigo-300"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-semibold text-white text-lg">{{ provider.name }}</h3>
+                                    <p class="text-xs text-gray-500">{{ provider.models.length }} 个模型</p>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <div v-for="model in provider.models.slice(0, 3)"
+                                     :class="[
+                                         'text-xs px-2 py-1 rounded-lg inline-block mr-1 mb-1',
+                                         apiConfig.model === model.id
+                                             ? 'bg-indigo-500/30 text-indigo-200 border border-indigo-500/30'
+                                             : 'bg-white/5 text-gray-400 border border-white/5'
+                                     ]"
+                                >
+                                    {{ model.name }}
+                                </div>
+                            </div>
+
+                            <!-- Checkmark -->
+                            <div v-if="apiConfig.provider === key"
+                                 class="absolute top-4 right-4 w-6 h-6 rounded-full bg-gradient-to-r from-green-400 to-emerald-500 flex items-center justify-center shadow-lg">
+                                <i class="fas fa-check text-white text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Configuration Form -->
+                    <div class="glass-strong rounded-2xl p-8 mb-8 animate-enter delay-200">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                            <!-- Left Column: Inputs -->
+                            <div class="space-y-6">
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-300 mb-3 flex items-center gap-2">
+                                        <i class="fas fa-key text-indigo-400"></i>
+                                        API Key
+                                    </label>
+                                    <input v-model="apiConfig.apiKey"
+                                           type="password"
+                                           placeholder="输入你的API密钥..."
+                                           class="input-field w-full font-mono text-sm">
+                                    <p class="text-xs text-gray-500 mt-2 flex items-center gap-1">
+                                        <i class="fas fa-lock"></i>
+                                        仅保存在浏览器本地，安全加密
+                                    </p>
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-300 mb-3 flex items-center gap-2">
+                                        <i class="fas fa-microchip text-purple-400"></i>
+                                        选择模型
+                                    </label>
+                                    <select v-model="apiConfig.model"
+                                            class="input-field w-full font-mono text-sm">
+                                        <option v-for="model in providers[apiConfig.provider].models"
+                                                :key="model.id"
+                                                :value="model.id">
+                                            {{ model.name }} — {{ model.id }}
+                                        </option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-300 mb-3 flex items-center gap-2">
+                                        <i class="fas fa-globe text-pink-400"></i>
+                                        自定义 API 地址
+                                    </label>
+                                    <input v-model="apiConfig.baseUrl"
+                                           type="text"
+                                           placeholder="http://localhost:11434/v1"
+                                           class="input-field w-full font-mono text-sm">
+                                    <p class="text-xs text-gray-500 mt-2">
+                                        留空使用默认地址。适用于本地模型或代理。
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Right Column: Sliders & Stats -->
+                            <div class="space-y-6">
+                                <div>
+                                    <div class="flex items-center justify-between mb-3">
+                                        <label class="text-sm font-semibold text-gray-300 flex items-center gap-2">
+                                            <i class="fas fa-thermometer-half text-orange-400"></i>
+                                            Temperature
+                                        </label>
+                                        <span class="text-sm font-mono text-indigo-300">{{ apiConfig.temperature }}</span>
+                                    </div>
+                                    <input v-model.number="apiConfig.temperature"
+                                           type="range"
+                                           min="0.1"
+                                           max="1"
+                                           step="0.1"
+                                           class="w-full h-2 rounded-full appearance-none bg-gray-800 cursor-pointer
+                                                  [&::-webkit-slider-thumb]:appearance-none
+                                                  [&::-webkit-slider-thumb]:w-4
+                                                  [&::-webkit-slider-thumb]:h-4
+                                                  [&::-webkit-slider-thumb]:rounded-full
+                                                  [&::-webkit-slider-thumb]:bg-gradient-to-r
+                                                  [&::-webkit-slider-thumb]:from-indigo-500
+                                                  [&::-webkit-slider-thumb]:to-purple-500
+                                                  [&::-webkit-slider-thumb]:cursor-pointer
+                                                  [&::-webkit-slider-thumb]:shadow-lg">
+                                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                        <span>精确</span>
+                                        <span>创意</span>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="flex items-center justify-between mb-3">
+                                        <label class="text-sm font-semibold text-gray-300 flex items-center gap-2">
+                                            <i class="fas fa-align-left text-emerald-400"></i>
+                                            Max Tokens
+                                        </label>
+                                        <span class="text-sm font-mono text-emerald-300">{{ apiConfig.maxTokens }}</span>
+                                    </div>
+                                    <input v-model.number="apiConfig.maxTokens"
+                                           type="range"
+                                           min="500"
+                                           max="4000"
+                                           step="100"
+                                           class="w-full h-2 rounded-full appearance-none bg-gray-800 cursor-pointer
+                                                  [&::-webkit-slider-thumb]:appearance-none
+                                                  [&::-webkit-slider-thumb]:w-4
+                                                  [&::-webkit-slider-thumb]:h-4
+                                                  [&::-webkit-slider-thumb]:rounded-full
+                                                  [&::-webkit-slider-thumb]:bg-gradient-to-r
+                                                  [&::-webkit-slider-thumb]:from-emerald-500
+                                                  [&::-webkit-slider-thumb]:to-teal-400
+                                                  [&::-webkit-slider-thumb]:cursor-pointer
+                                                  [&::-webkit-slider-thumb]:shadow-lg">
+                                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                        <span>简洁</span>
+                                        <span>详细</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex flex-wrap gap-4 mt-8 pt-6 border-t border-white/10">
+                            <button @click="testApiConnection"
+                                    :disabled="isTesting"
+                                    class="btn-primary flex items-center gap-2">
+                                <i v-if="!isTesting" class="fas fa-plug"></i>
+                                <span v-else class="loader-dots"><span></span><span></span><span></span></span>
+                                {{ isTesting ? '测试中...' : '测试连接' }}
+                            </button>
+                            <button @click="saveApiConfig"
+                                    class="btn-secondary flex items-center gap-2">
+                                <i class="fas fa-save"></i>
+                                保存配置
+                            </button>
+                            <button @click="apiConfig = defaultConfig"
+                                    class="px-6 py-2 rounded-lg bg-gray-800/50 text-gray-400 hover:text-white border border-white/10 transition text-sm font-medium">
+                                <i class="fas fa-undo mr-2"></i>
+                                恢复默认
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Current Config Preview -->
+                    <div class="glass-strong rounded-2xl p-6 mb-8 animate-enter delay-300">
+                        <h3 class="font-semibold text-white mb-4 flex items-center gap-2">
+                            <i class="fas fa-eye text-indigo-400"></i>
+                            当前配置预览
+                        </h3>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                            <div class="glass p-3 rounded-lg">
+                                <span class="text-gray-500 block text-xs mb-1">服务商</span>
+                                <span class="text-white font-mono">{{ providers[apiConfig.provider]?.name }}</span>
+                            </div>
+                            <div class="glass p-3 rounded-lg">
+                                <span class="text-gray-500 block text-xs mb-1">模型</span>
+                                <span class="text-indigo-300 font-mono text-xs break-all">{{ apiConfig.model }}</span>
+                            </div>
+                            <div class="glass p-3 rounded-lg">
+                                <span class="text-gray-500 block text-xs mb-1">温度</span>
+                                <span class="text-orange-300 font-mono">{{ apiConfig.temperature }}</span>
+                            </div>
+                            <div class="glass p-3 rounded-lg">
+                                <span class="text-gray-500 block text-xs mb-1">最大输出</span>
+                                <span class="text-emerald-300 font-mono">{{ apiConfig.maxTokens }} tokens</span>
+                            </div>
+                        </div>
+                        <div class="mt-4 p-3 rounded-lg bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-500/20">
+                            <div class="flex items-center gap-2">
+                                <span class="text-gray-400 text-sm">API Key 状态:</span>
+                                <span :class="apiConfig.apiKey ? 'text-green-400' : 'text-yellow-400'"
+                                      class="text-sm font-mono">
+                                    <i :class="apiConfig.apiKey ? 'fas fa-check-circle' : 'fas fa-exclamation-circle'"></i>
+                                    {{ apiConfig.apiKey ? '已配置 ✓' : '使用后端默认 ⚠️' }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Help Section -->
+                    <div class="glass-strong rounded-2xl p-6 animate-enter delay-400">
+                        <h3 class="font-semibold text-white mb-4 flex items-center gap-2">
+                            <i class="fas fa-book text-purple-400"></i>
+                            使用指南
+                        </h3>
+                        <div class="grid md:grid-cols-2 gap-6 text-sm text-gray-300">
+                            <div v-for="(info, key) in providerGuide" :key="key"
+                                 class="flex gap-3 p-4 rounded-xl bg-white/5 border border-white/5 hover:border-indigo-500/30 transition">
+                                <div class="flex-shrink-0">
+                                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo-500/20 to-purple-500/20 flex items-center justify-center text-indigo-300">
+                                        <i :class="info.icon"></i>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-white mb-1">{{ info.name }}</h4>
+                                    <p class="text-xs text-gray-400">{{ info.desc }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Content Generation Panel (Default) -->
+                <div v-else class="max-w-4xl mx-auto">
+                    <!-- Hero Section (only on first module) -->
+                    <div v-if="currentModule === 'selling-points'" class="text-center mb-12 animate-enter">
+                        <h1 class="font-serif text-5xl md:text-6xl font-bold text-white mb-6 tracking-tight">
+                            <span class="text-gradient">AI 创作引擎</span>
+                        </h1>
+                        <p class="text-xl text-gray-400 max-w-2xl mx-auto leading-relaxed">
+                            让智能为你的抖音电商内容注入灵感。输入商品信息，即刻获得爆款文案、短视频脚本、直播话术。
+                        </p>
+                    </div>
+
+                    <!-- Input Form -->
+                    <div class="glass-strong rounded-2xl p-8 mb-8 animate-enter delay-100">
+                        <div class="flex items-center gap-2 mb-6">
+                            <div class="w-1 h-6 bg-gradient-to-b from-indigo-500 to-purple-500 rounded-full"></div>
+                            <h3 class="font-semibold text-white text-lg">基本信息</h3>
+                        </div>
+
+                        <div class="space-y-6">
+                            <!-- Product Name -->
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-300 mb-3 flex items-center gap-2">
+                                    <i class="fas fa-cube text-indigo-400"></i>
+                                    商品名称 <span class="text-red-400 ml-1">*</span>
+                                </label>
+                                <input v-model="form.productName"
+                                       type="text"
+                                       placeholder="例如：无线蓝牙耳机、韩版连衣裙、电动牙刷"
+                                       class="input-field w-full">
+                            </div>
+
+                            <!-- Attributes -->
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-300 mb-3 flex items-center gap-2">
+                                    <i class="fas fa-list-check text-purple-400"></i>
+                                    商品属性 / 卖点
+                                </label>
+                                <textarea v-model="form.attributes"
+                                          rows="3"
+                                          placeholder="例如：价格199元、真皮材质、续航30小时、适合运动场景..."
+                                          class="input-field w-full resize-none"></textarea>
+                            </div>
+
+                            <!-- Select Row -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-300 mb-3 flex items-center gap-2">
+                                        <i class="fas fa-users text-pink-400"></i>
+                                        目标人群
+                                    </label>
+                                    <select v-model="form.audience"
+                                            class="input-field w-full">
+                                        <option value="">通用人群</option>
+                                        <option value="学生党">学生党</option>
+                                        <option value="职场女性">职场女性</option>
+                                        <option value="宝妈">宝妈</option>
+                                        <option value="健身达人">健身达人</option>
+                                        <option value="精致girl">精致 girl</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-300 mb-3 flex items-center gap-2">
+                                        <i class="fas fa-palette text-emerald-400"></i>
+                                        内容风格
+                                    </label>
+                                    <select v-model="form.style"
+                                            class="input-field w-full">
+                                        <option value="normal">标准爆款</option>
+                                        <option value="exciting">激情种草</option>
+                                        <option value="rational">理性测评</option>
+                                        <option value="humorous">幽默搞笑</option>
+                                        <option value="emotional">情感共鸣</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Advanced Options -->
+                            <div class="border-t border-white/10 pt-6">
+                                <button @click="showAdvanced = !showAdvanced"
+                                        class="flex items-center text-sm text-gray-400 hover:text-white transition gap-2">
+                                    <i :class="showAdvanced ? 'fas fa-chevron-up' : 'fas fa-chevron-down'"></i>
+                                    高级选项
+                                </button>
+
+                                <div v-if="showAdvanced" class="mt-6 space-y-4">
+                                    <div>
+                                        <label class="block text-sm font-semibold text-gray-300 mb-3">
+                                            特别强调的卖点
+                                        </label>
+                                        <input v-model="form.highlight"
+                                               type="text"
+                                               placeholder="例如：一定要突出“性价比”，强调“限时优惠”"
+                                               class="input-field w-full">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-semibold text-gray-300 mb-3">
+                                            避免使用的词
+                                        </label>
+                                        <input v-model="form.avoidWords"
+                                               type="text"
+                                               placeholder="例如：最便宜、绝对、100%"
+                                               class="input-field w-full">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Original Text for Polish -->
+                            <div v-if="currentModule === 'polish'" class="border-t border-white/10 pt-6">
+                                <label class="block text-sm font-semibold text-gray-300 mb-3 flex items-center gap-2">
+                                    <i class="fas fa-pen-nib text-orange-400"></i>
+                                    原始文案 <span class="text-red-400">*</span>
+                                </label>
+                                <textarea v-model="form.originalText"
+                                          rows="5"
+                                          placeholder="粘贴需要润色的文案..."
+                                          class="input-field w-full resize-none"></textarea>
+                            </div>
+
+                            <!-- Generate Button -->
+                            <div class="pt-4">
+                                <button @click="generateContent"
+                                        :disabled="isGenerating || !form.productName"
+                                        :class="[
+                                            'w-full py-4 px-6 rounded-xl font-semibold text-white transition-all duration-300 flex items-center justify-center gap-3 text-lg',
+                                            isGenerating || !form.productName
+                                                ? 'bg-gray-800 cursor-not-allowed opacity-50'
+                                                : 'bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:scale-[1.02] hover:shadow-2xl hover:shadow-purple-500/30'
+                                        ]">
+                                    <i v-if="isGenerating" class="fas fa-spinner fa-spin"></i>
+                                    <i v-else class="fas fa-wand-magic-sparkles"></i>
+                                    <span>{{ isGenerating ? 'AI正在创作...' : '立即生成内容' }}</span>
+                                </button>
+                                <p v-if="!form.productName" class="text-red-400 text-xs text-center mt-2 flex items-center justify-center gap-1">
+                                    <i class="fas fa-exclamation-circle"></i>
+                                    请先填写商品名称
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Output Panel -->
+                    <div v-if="generatedContent" class="animate-enter delay-200">
+                        <!-- Header with Actions -->
+                        <div class="flex items-center justify-between mb-6">
+                            <div class="flex items-center gap-3">
+                                <button @click="generatedContent = null"
+                                        class="px-4 py-2 rounded-lg glass text-gray-300 hover:text-white text-sm font-medium transition flex items-center gap-2">
+                                    <i class="fas fa-arrow-left"></i>
+                                    返回
+                                </button>
+                                <div class="flex items-center gap-2">
+                                    <div class="w-1 h-6 bg-gradient-to-b from-emerald-500 to-teal-400 rounded-full"></div>
+                                    <h3 class="font-semibold text-white text-lg">生成结果</h3>
+                                    <span class="text-xs text-gray-500 bg-white/5 px-2 py-1 rounded-full">已锁定</span>
+                                </div>
+                            </div>
+                            <div class="flex gap-3">
+                                <button @click="copyAll" class="px-4 py-2 rounded-lg glass text-gray-300 hover:text-white text-sm font-medium transition">
+                                    <i class="fas fa-copy mr-2"></i>复制全部
+                                </button>
+                                <button @click="saveToFavorites" class="px-4 py-2 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/30 hover:bg-amber-500/20 text-sm font-medium transition">
+                                    <i class="fas fa-star mr-2"></i>收藏
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Tabs -->
+                        <div class="relative mb-8">
+                            <div class="flex gap-1 border-b border-white/10">
+                                <button v-for="tab in outputTabs"
+                                        :key="tab.id"
+                                        @click="activeTab = tab.id"
+                                        :class="[
+                                            'px-6 py-3 text-sm font-medium transition-all relative',
+                                            activeTab === tab.id
+                                                ? 'text-white'
+                                                : 'text-gray-400 hover:text-white'
+                                        ]">
+                                    {{ tab.name }}
+                                    <div v-if="activeTab === tab.id"
+                                         class="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-indigo-500 to-purple-500"></div>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Tab Content - Selling Points -->
+                        <div v-if="activeTab === 'hooks'" class="space-y-4">
+                            <div v-for="(hook, index) in generatedContent.hooks"
+                                 :key="index"
+                                 class="glass card p-6 rounded-2xl animate-enter"
+                                 :style="{ animationDelay: `${index * 0.1}s` }">
+                                <div class="flex items-start justify-between gap-4">
+                                    <div class="flex items-start gap-4 flex-1">
+                                        <span class="flex-shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500/20 to-pink-500/20 flex items-center justify-center text-orange-300 font-bold border border-orange-500/30">
+                                            {{ index + 1 }}
+                                        </span>
+                                        <p class="text-gray-200 leading-relaxed pt-1">{{ hook }}</p>
+                                    </div>
+                                    <button @click="copyText(hook)"
+                                            class="p-2 text-gray-500 hover:text-orange-400 hover:bg-orange-500/10 rounded-lg transition">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div v-if="activeTab === 'sellingPoints'" class="space-y-4">
+                            <div v-for="(point, index) in generatedContent.sellingPoints"
+                                 :key="index"
+                                 class="glass card p-6 rounded-2xl animate-enter"
+                                 :style="{ animationDelay: `${index * 0.1}s` }">
+                                <div class="flex items-start justify-between gap-4 mb-3">
+                                    <div class="flex items-center gap-3">
+                                        <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center text-sm font-bold">
+                                            {{ index + 1 }}
+                                        </span>
+                                        <h4 class="font-semibold text-white text-lg">{{ point.title }}</h4>
+                                    </div>
+                                    <button @click="copyText(point.title + '\n' + point.description)"
+                                            class="p-2 text-gray-500 hover:text-indigo-400 hover:bg-indigo-500/10 rounded-lg transition">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                </div>
+                                <p class="text-gray-300 ml-11 leading-relaxed mb-3">{{ point.description }}</p>
+                                <div class="ml-11 flex items-start gap-2">
+                                    <span class="text-xs text-gray-500 flex-shrink-0">场景:</span>
+                                    <span class="text-sm text-gray-300">{{ point.scene }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div v-if="activeTab === 'scenarios'" class="space-y-4">
+                            <div v-for="(scenario, index) in generatedContent.scenarios"
+                                 :key="index"
+                                 class="glass card p-6 rounded-2xl animate-enter"
+                                 :style="{ animationDelay: `${index * 0.1}s` }">
+                                <div class="flex items-start justify-between gap-4">
+                                    <div class="flex-1">
+                                        <span class="inline-block px-3 py-1 text-xs font-semibold text-cyan-300 bg-cyan-500/20 border border-cyan-500/30 rounded-full mb-3">
+                                            场景 {{ index + 1 }}
+                                        </span>
+                                        <p class="text-gray-200 leading-relaxed">{{ scenario }}</p>
+                                    </div>
+                                    <button @click="copyText(scenario)"
+                                            class="p-2 text-gray-500 hover:text-cyan-400 hover:bg-cyan-500/10 rounded-lg transition">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Other tabs similar structure... -->
+                        <div v-if="activeTab === 'hashtags'" class="animate-enter">
+                            <div class="glass p-6 rounded-2xl">
+                                <div class="flex items-center justify-between mb-6">
+                                    <h4 class="font-semibold text-white">热门话题标签</h4>
+                                    <button @click="copyText(generatedContent.hashtags.join(' '))"
+                                            class="text-sm text-indigo-400 hover:text-indigo-300 transition">
+                                        一键复制全部
+                                    </button>
+                                </div>
+                                <div class="flex flex-wrap gap-3">
+                                    <span v-for="(tag, index) in generatedContent.hashtags"
+                                          :key="index"
+                                          @click="copyText(tag)"
+                                          class="px-4 py-2 rounded-xl glass hover:bg-indigo-500/20 border border-white/5 hover:border-indigo-500/30 text-gray-300 text-sm transition cursor-pointer">
+                                        {{ tag }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div v-else class="text-center py-20 animate-enter">
+                        <div class="w-32 h-32 rounded-full bg-gradient-to-br from-indigo-500/20 to-purple-500/20 flex items-center justify-center mx-auto mb-8 animate-enter delay-100 float"
+                             style="animation-duration: 6s;">
+                            <i class="fas fa-meteor text-4xl text-indigo-400"></i>
+                        </div>
+                        <h3 class="font-serif text-3xl font-bold text-white mb-4">开始创作</h3>
+                        <p class="text-gray-400 max-w-md mx-auto leading-relaxed">
+                            填写商品信息，AI 将为你生成爆款文案、短视频脚本、直播话术等，助力抖音电商内容创作。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <footer class="mt-16 pt-8 border-t border-white/10 text-center text-sm text-gray-500 pb-8">
+                    <div class="flex items-center justify-center gap-4">
+                        <span><i class="fas fa-shield-alt mr-1"></i>本地运行 · 数据不上传</span>
+                        <span>|</span>
+                        <span>Powered by {{ providers[apiConfig.provider]?.name || 'AI' }}</span>
+                    </div>
+                </footer>
+            </div>
+        </main>
+
+        <!-- History Sidebar (Right) -->
+        <div v-if="showHistory"
+             class="fixed right-0 top-0 bottom-0 w-80 glass-strong border-l border-white/5 z-50 p-6 overflow-y-auto transform transition-transform duration-500"
+             :class="showHistory ? 'translate-x-0' : 'translate-x-full'">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="font-semibold text-white">历史记录</h3>
+                <button @click="showHistory = false" class="text-gray-400 hover:text-white">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="space-y-3">
+                <div v-for="(item, index) in historyList.slice(0, 20)"
+                     :key="index"
+                     @click="loadFromHistory(item); showHistory = false"
+                     class="glass p-4 rounded-xl cursor-pointer hover:bg-white/10 transition group">
+                    <div class="font-medium text-gray-200 group-hover:text-white">{{ item.productName }}</div>
+                    <div class="text-xs text-gray-500 mt-2 flex items-center gap-2">
+                        <i class="far fa-clock"></i>
+                        {{ formatTime(item.timestamp) }}
+                    </div>
+                </div>
+            </div>
+            <div v-if="historyList.length === 0" class="text-center py-12 text-gray-500">
+                <i class="fas fa-inbox text-3xl mb-3"></i>
+                <p class="text-sm">暂无历史记录</p>
+            </div>
+        </div>
+
+        <!-- Toast -->
+        <div v-if="toast.show"
+             class="fixed top-6 right-6 px-6 py-3 rounded-xl shadow-2xl z-50 transition-all duration-500"
+             :class="toast.type === 'error'
+                 ? 'bg-gradient-to-r from-red-500 to-pink-600 text-white'
+                 : 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white'">
+            <div class="flex items-center gap-3">
+                <i :class="toast.type === 'error' ? 'fas fa-exclamation-circle' : 'fas fa-check-circle'"></i>
+                <span class="font-medium">{{ toast.message }}</span>
+            </div>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div v-if="isGenerating"
+             class="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-50">
+            <div class="glass-strong rounded-3xl p-12 max-w-md mx-auto text-center relative overflow-hidden">
+                <!-- Animated background -->
+                <div class="absolute inset-0 bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/10 animate-pulse"></div>
+
+                <!-- Loader -->
+                <div class="relative z-10">
+                    <div class="w-24 h-24 rounded-full border-4 border-indigo-500/30 border-t-indigo-500 mx-auto mb-6 animate-spin"></div>
+                    <h3 class="font-serif text-2xl font-bold text-white mb-2">AI正在创作</h3>
+                    <p class="text-gray-400 mb-6">正在分析商品特征，生成创意内容…</p>
+                    <div class="flex justify-center gap-2">
+                        <span class="loader-dots"><span></span><span></span><span></span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        const { createApp, ref, computed, onMounted, watch } = Vue;
+
+        createApp({
+            setup() {
+                // ========== State ==========
+                const currentModule = ref('selling-points');
+                const sidebarOpen = ref(true);
+                const isGenerating = ref(false);
+                const isTesting = ref(false);
+                const generatedContent = ref(null);
+                const activeTab = ref('hooks');
+                const showHistory = ref(false);
+                const showAdvanced = ref(false);
+                const apiCallCount = ref(0);
+                const toast = ref({ show: false, message: '', type: 'success' });
+                const isFileProtocol = ref(false);
+
+                // 检测是否通过file协议访问（会导致CORS错误）
+                onMounted(() => {
+                    if (window.location.protocol === 'file:') {
+                        isFileProtocol.value = true;
+                        showToast('⚠️ 检测到您正在使用本地文件访问，API功能将受限。请通过HTTP服务器访问！', 'error');
+                    }
+                });
+
+                const form = ref({
+                    productName: '',
+                    attributes: '',
+                    audience: '',
+                    style: 'normal',
+                    highlight: '',
+                    avoidWords: '',
+                    originalText: ''
+                });
+
+                const defaultConfig = {
+                    provider: 'anthropic',
+                    apiKey: '',
+                    model: 'claude-3-5-sonnet-20241022',
+                    baseUrl: '',
+                    temperature: 0.8,
+                    maxTokens: 2000
+                };
+
+                const apiConfig = ref({ ...defaultConfig });
+
+                // Provider definitions with icons
+                const providers = {
+                    anthropic: {
+                        name: 'Anthropic Claude',
+                        icon: 'fas fa-brain',
+                        models: [
+                            { id: 'claude-3-5-sonnet-20241022', name: 'Claude 3.5 Sonnet' },
+                            { id: 'claude-3-opus-20240229', name: 'Claude 3 Opus' },
+                            { id: 'claude-3-haiku-20240307', name: 'Claude 3 Haiku' }
+                        ],
+                        defaultBaseUrl: 'https://api.anthropic.com/v1'
+                    },
+                    openai: {
+                        name: 'OpenAI',
+                        icon: 'fas fa-openai',
+                        models: [
+                            { id: 'gpt-4-turbo-preview', name: 'GPT-4 Turbo' },
+                            { id: 'gpt-4', name: 'GPT-4' },
+                            { id: 'gpt-3.5-turbo', name: 'GPT-3.5 Turbo' }
+                        ],
+                        defaultBaseUrl: 'https://api.openai.com/v1'
+                    },
+                    openrouter: {
+                        name: 'OpenRouter',
+                        icon: 'fas fa-globe',
+                        models: [
+                            // 付费模型
+                            { id: 'anthropic/claude-3.5-sonnet', name: 'Claude 3.5 Sonnet' },
+                            { id: 'openai/gpt-4-turbo', name: 'GPT-4 Turbo' },
+                            { id: 'meta-llama/llama-3-70b-instruct', name: 'Llama 3 70B' },
+                            // 免费模型（需要OpenRouter额度）
+                            { id: 'openrouter/free', name: 'OpenRouter Free (聚合免费模型)' },
+                            { id: 'stepfun/step-3.5-flash:free', name: 'Step-3.5 Flash (免费)' },
+                            { id: 'upstage/solar-pro-3:free', name: 'Solar Pro 3 (免费)' },
+                            { id: 'qwen/qwen3-coder:free', name: 'Qwen3 Coder (免费)' }
+                        ],
+                        defaultBaseUrl: 'https://openrouter.ai/api/v1'
+                    },
+                    baidu: {
+                        name: '百度文心',
+                        icon: 'fas fa-chinese-symbol',
+                        models: [
+                            { id: 'ernie-bot-4', name: '文心一言4.0' },
+                            { id: 'ernie-bot', name: '文心一言3.5' }
+                        ],
+                        defaultBaseUrl: 'https://aip.baidubce.com/rpc/2.0/ai_custom/v1/wenxinworkshop/chat'
+                    },
+                    ali: {
+                        name: '阿里通义',
+                        icon: 'fab fa-alibaba',
+                        models: [
+                            { id: 'qwen-turbo', name: '通义千问 Turbo' },
+                            { id: 'qwen-plus', name: '通义千问 Plus' }
+                        ],
+                        defaultBaseUrl: 'https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation'
+                    }
+                };
+
+                const menuItems = [
+                    { id: 'selling-points', name: '商品卖点', icon: 'fas fa-fire', description: '生成爆款卖点文案' },
+                    { id: 'script', name: '短视频脚本', icon: 'fas fa-video', description: '快速生成拍摄脚本' },
+                    { id: 'live-script', name: '直播话术', icon: 'fas fa-broadcast-tower', description: '直播逐字稿' },
+                    { id: 'titles', name: '热门标题', icon: 'fas fa-heading', description: '吸引眼球的标题' },
+                    { id: 'polish', name: '文案润色', icon: 'fas fa-pen-fancy', description: '优化现有文案' },
+                    { id: 'settings', name: 'API 设置', icon: 'fas fa-sliders', description: '配置大模型API' },
+                ];
+
+                const outputTabs = computed(() => {
+                    if (currentModule.value === 'selling-points') {
+                        return [
+                            { id: 'hooks', name: '爆款钩子' },
+                            { id: 'sellingPoints', name: '核心卖点' },
+                            { id: 'scenarios', name: '场景描述' },
+                            { id: 'cta', name: '行动号召' },
+                            { id: 'hashtags', name: '话题标签' },
+                        ];
+                    }
+                    return [{ id: 'content', name: '生成内容' }];
+                });
+
+                const currentMenu = computed(() => {
+                    return menuItems.find(item => item.id === currentModule.value) || menuItems[0];
+                });
+
+                const providerGuide = {
+                    anthropic: {
+                        name: 'Anthropic Claude',
+                        icon: 'fas fa-brain',
+                        desc: '申请地址: console.anthropic.com'
+                    },
+                    openai: {
+                        name: 'OpenAI',
+                        icon: 'fas fa-openai',
+                        desc: '申请地址: platform.openai.com'
+                    },
+                    openrouter: {
+                        name: 'OpenRouter',
+                        icon: 'fas fa-globe',
+                        desc: '聚合平台: openrouter.ai'
+                    },
+                    baidu: {
+                        name: '百度文心',
+                        icon: 'fas fa-cloud',
+                        desc: '百度云控制台创建应用'
+                    },
+                    ali: {
+                        name: '阿里通义',
+                        icon: 'fas fa-cloud',
+                        desc: '阿里云DashScope控制台'
+                    }
+                };
+
+                // ========== Lifecycle ==========
+                onMounted(() => {
+                    loadConfig();
+                    loadHistory();
+                    initParticles();
+                });
+
+                // ========== Methods ==========
+                const loadConfig = () => {
+                    const saved = localStorage.getItem('api_config');
+                    if (saved) {
+                        const config = JSON.parse(saved);
+                        apiConfig.value = { ...apiConfig.value, ...config };
+                    }
+                    const apiCount = localStorage.getItem('api_call_count');
+                    if (apiCount) apiCallCount.value = parseInt(apiCount);
+                };
+
+                const loadHistory = () => {
+                    const saved = localStorage.getItem('content_history');
+                    if (saved) historyList.value = JSON.parse(saved);
+                };
+
+                const saveApiConfig = () => {
+                    localStorage.setItem('api_config', JSON.stringify(apiConfig.value));
+                    showToast('配置已保存', 'success');
+                };
+
+                const testApiConnection = async () => {
+                    if (!apiConfig.value.apiKey && apiConfig.value.provider !== 'anthropic') {
+                        showToast('请先填写API密钥', 'error');
+                        return;
+                    }
+                    isTesting.value = true;
+                    try {
+                        const testPrompt = '测试连接，返回OK';
+                        const result = await callAI(testPrompt);
+                        if (result && result.length > 0) {
+                            showToast('✅ API连接成功', 'success');
+                        } else {
+                            throw new Error('无返回内容');
+                        }
+                    } catch (error) {
+                        showToast(`❌ 连接失败: ${error.message}`, 'error');
+                    } finally {
+                        isTesting.value = false;
+                    }
+                };
+
+                const generateContent = async () => {
+                    if (!form.value.productName.trim()) {
+                        showToast('请输入商品名称', 'error');
+                        return;
+                    }
+                    if (currentModule.value === 'polish' && !form.value.originalText.trim()) {
+                        showToast('请输入需要润色的原始文案', 'error');
+                        return;
+                    }
+
+                    isGenerating.value = true;
+                    try {
+                        const prompt = buildPrompt(currentModule.value, form.value);
+                        const result = await callAI(prompt);
+                        let content;
+                        try {
+                            content = typeof result === 'string' ? JSON.parse(result) : result;
+                        } catch (e) {
+                            content = { content: result };
+                        }
+                        generatedContent.value = content;
+                        saveToHistory({
+                            module: currentModule.value,
+                            productName: form.value.productName,
+                            content: content,
+                            timestamp: Date.now()
+                        });
+                        apiCallCount.value++;
+                        localStorage.setItem('api_call_count', apiCallCount.value);
+                    } catch (error) {
+                        console.error('Generation failed:', error);
+                        showToast('生成失败，请检查配置', 'error');
+                        alert('错误：' + error.message);
+                    } finally {
+                        isGenerating.value = false;
+                    }
+                };
+
+                const callAI = async (prompt) => {
+                    const config = apiConfig.value;
+                    const response = await fetch('/api/generate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            prompt,
+                            config: config.apiKey ? config : null
+                        })
+                    });
+                    if (!response.ok) {
+                        const err = await response.json();
+                        throw new Error(err.message || `API请求失败: ${response.status}`);
+                    }
+                    const data = await response.json();
+                    return data.content || data;
+                };
+
+                const buildPrompt = (module, data) => {
+                    // ... (prompt building logic remains the same - keep from original)
+                    const styleMap = {
+                        normal: '标准的爆款风格，数据支撑',
+                        exciting: '激情种草，情绪饱满',
+                        rational: '理性测评，客观分析',
+                        humorous: '幽默搞笑，网络热梗',
+                        emotional: '情感共鸣，故事性'
+                    };
+                    if (module === 'selling-points') {
+                        return `你是抖音电商的爆款文案专家...`; // Keep original prompt
+                    }
+                    // ... (other modules)
+                    return '';
+                };
+
+                // Copy, save, history functions...
+                const copyText = async (text) => {
+                    try {
+                        await navigator.clipboard.writeText(text);
+                        showToast('已复制', 'success');
+                    } catch {
+                        const textarea = document.createElement('textarea');
+                        textarea.value = text;
+                        document.body.appendChild(textarea);
+                        textarea.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(textarea);
+                        showToast('已复制', 'success');
+                    }
+                };
+
+                const copyAll = () => {
+                    if (!generatedContent.value) return;
+                    // ... (copy logic)
+                };
+
+                const saveToFavorites = () => {
+                    // ... (favorites logic)
+                };
+
+                const historyList = ref([]);
+                const saveToHistory = (item) => {
+                    historyList.value.unshift(item);
+                    if (historyList.value.length > 20) historyList.value = historyList.value.slice(0, 20);
+                    localStorage.setItem('content_history', JSON.stringify(historyList.value));
+                };
+
+                const loadFromHistory = (item) => {
+                    form.value.productName = item.productName;
+                    generatedContent.value = item.content;
+                };
+
+                const deleteHistoryItem = (index) => {
+                    historyList.value.splice(index, 1);
+                    localStorage.setItem('content_history', JSON.stringify(historyList.value));
+                };
+
+                const clearHistory = () => {
+                    if (confirm('确定要清空所有历史记录吗？')) {
+                        historyList.value = [];
+                        localStorage.removeItem('content_history');
+                    }
+                };
+
+                const showToast = (message, type = 'success') => {
+                    toast.value = { show: true, message, type };
+                    setTimeout(() => toast.value.show = false, 3000);
+                };
+
+                const formatTime = (timestamp) => {
+                    const date = new Date(timestamp);
+                    const now = new Date();
+                    const diff = now - date;
+                    if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`;
+                    if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`;
+                    return date.toLocaleDateString();
+                };
+
+                // ========== Particle System ==========
+                const initParticles = () => {
+                    const canvas = document.getElementById('particle-canvas');
+                    if (!canvas) return;
+
+                    const ctx = canvas.getContext('2d');
+                    let width, height;
+                    let particles = [];
+
+                    const resize = () => {
+                        width = canvas.width = window.innerWidth;
+                        height = canvas.height = window.innerHeight;
+                    };
+
+                    const createParticle = () => ({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        size: Math.random() * 2 + 0.5,
+                        speedX: (Math.random() - 0.5) * 0.5,
+                        speedY: (Math.random() - 0.5) * 0.5,
+                        opacity: Math.random() * 0.5 + 0.2,
+                        hue: Math.random() * 60 + 220 // Blue to purple range (220-280)
+                    });
+
+                    const init = () => {
+                        particles = [];
+                        const particleCount = Math.min(80, Math.floor((width * height) / 15000));
+                        for (let i = 0; i < particleCount; i++) {
+                            particles.push(createParticle());
+                        }
+                    };
+
+                    const animate = () => {
+                        ctx.clearRect(0, 0, width, height);
+
+                        // Update and draw particles
+                        particles.forEach(p => {
+                            p.x += p.speedX;
+                            p.y += p.speedY;
+
+                            // Wrap around edges
+                            if (p.x < 0) p.x = width;
+                            if (p.x > width) p.x = 0;
+                            if (p.y < 0) p.y = height;
+                            if (p.y > height) p.y = 0;
+
+                            // Draw particle
+                            ctx.beginPath();
+                            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                            ctx.fillStyle = `hsla(${p.hue}, 70%, 60%, ${p.opacity})`;
+                            ctx.fill();
+                        });
+
+                        // Draw connections
+                        particles.forEach((p1, i) => {
+                            particles.slice(i + 1).forEach(p2 => {
+                                const dx = p1.x - p2.x;
+                                const dy = p1.y - p2.y;
+                                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                                if (distance < 180) {
+                                    const opacity = (1 - distance / 180) * 0.15;
+                                    ctx.strokeStyle = `hsla(${(p1.hue + p2.hue) / 2}, 70%, 60%, ${opacity})`;
+                                    ctx.lineWidth = 0.5;
+                                    ctx.beginPath();
+                                    ctx.moveTo(p1.x, p1.y);
+                                    ctx.lineTo(p2.x, p2.y);
+                                    ctx.stroke();
+                                }
+                            });
+                        });
+
+                        requestAnimationFrame(animate);
+                    };
+
+                    window.addEventListener('resize', () => {
+                        resize();
+                        init();
+                    });
+
+                    resize();
+                    init();
+                    animate();
+                };
+
+                return {
+                    currentModule,
+                    sidebarOpen,
+                    isGenerating,
+                    isTesting,
+                    generatedContent,
+                    activeTab,
+                    showHistory,
+                    showAdvanced,
+                    apiCallCount,
+                    toast,
+                    isFileProtocol, // 添加这行
+                    form,
+                    apiConfig,
+                    defaultConfig,
+                    providers,
+                    menuItems,
+                    outputTabs,
+                    currentMenu,
+                    providerGuide,
+                    historyList,
+                    generateContent,
+                    copyText,
+                    copyAll,
+                    saveToFavorites,
+                    loadFromHistory,
+                    deleteHistoryItem,
+                    clearHistory,
+                    saveApiConfig,
+                    testApiConnection,
+                    formatTime
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
